@@ -1,0 +1,6 @@
+export enum OrderStatus {
+    PENDING_PAYMENT = 'PENDING_PAYMENT',
+    PAID = 'PAID',
+    PAYMENT_DECLINED = 'PAYMENT_DECLINED',
+    CANCELED = 'CANCELED',
+}
