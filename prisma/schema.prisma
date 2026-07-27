@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PAYMENT_DECLINED
+  CANCELED
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum PaymentMethod {
+  CARD
+  PIX
+}
+
+enum WebhookOutcome {
+  APPLIED
+  IGNORED_DUPLICATE
+  IGNORED_INVALID_STATE
+  IGNORED_UNKNOWN_TRANSACTION
+  REJECTED_SIGNATURE
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  document  String   @unique
+  createdAt DateTime @default(now())
+
+  orders Order[]
+
+  @@index([email])
+}
+
+model Product {
+  id        String   @id @default(uuid())
+  name      String
+  price     Decimal  @db.Decimal(10, 2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  status      OrderStatus @default(PENDING_PAYMENT)
+  totalAmount Decimal     @db.Decimal(10, 2)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  items        OrderItem[]
+  transactions Transaction[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Transaction {
+  id      String            @id @default(uuid())
+  orderId String
+  order   Order             @relation(fields: [orderId], references: [id])
+  status  TransactionStatus @default(PENDING)
+  method  PaymentMethod
+  amount  Decimal           @db.Decimal(10, 2)
+  gatewayTransactionId String @unique
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  webhookEvents WebhookEvent[]
+
+  @@index([orderId])
+}
+
+model WebhookEvent {
+  id                    String         @id @default(uuid())
+  transactionId         String?
+  transaction           Transaction?   @relation(fields: [transactionId], references: [id])
+  gatewayTransactionId  String
+  signature             String
+  signatureValid        Boolean
+  payload               String
+  outcome                WebhookOutcome
+  receivedAt             DateTime       @default(now())
+
+  @@index([transactionId])
+  @@index([gatewayTransactionId])
+}
+
+model IdempotencyKey {
+  key          String   @id
+  responseBody Json
+  statusCode   Int
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+}
