@@ -1,4 +1,4 @@
-# Beworke Payments API
+# Beworke Payment API
 
 API REST de processamento de pagamentos - desafio técnico para vaga de Backend (Node.js/TypeScript).
 
